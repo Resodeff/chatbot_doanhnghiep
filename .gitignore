@@ -1,0 +1,10 @@
+﻿.env
+__pycache__/
+*.pyc
+*.sqlite3
+chroma_db/
+chatbot_api/data/
+*.log
+*.zip
+.venv/
+venv/

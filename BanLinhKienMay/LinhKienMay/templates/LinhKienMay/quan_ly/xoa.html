@@ -1,0 +1,33 @@
+{% load static %}
+{% load linhkien_extras %}
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xóa sản phẩm — Quản lý sản phẩm</title>
+<link rel="stylesheet" href="{% static 'LinhKienMay/css/store.css' %}">
+<style>
+  .admin-wrap { max-width: 640px; margin: 0 auto; padding: 20px; }
+  .warn { background: #fee2e2; color: #991b1b; padding: 12px 14px; border-radius: 10px; }
+  .btn { display: inline-block; padding: 9px 16px; border-radius: 10px; background: var(--danger);
+         color: #fff; border: 0; cursor: pointer; text-decoration: none; }
+  .btn.ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+</style>
+</head>
+<body>
+<div class="admin-wrap">
+  <h1>Xóa sản phẩm?</h1>
+  <p><b>{{ lk.ten }}</b> — {{ lk.get_loai_display }} — {{ lk.hang }}</p>
+  <p>Giá: {{ lk.gia_hien_tai|vnd }}đ</p>
+  {% if lk.tom_tat %}<p class="muted">{{ lk.tom_tat }}</p>{% endif %}
+  <p class="warn">Xóa xong sản phẩm biến mất khỏi web <b>và</b> khỏi vector DB —
+  chatbot sẽ không tư vấn sản phẩm này nữa. Không khôi phục được.</p>
+  <form method="post">
+    {% csrf_token %}
+    <button class="btn" type="submit">Xóa luôn</button>
+    <a class="btn ghost" href="{% url 'quan_ly' %}">Hủy</a>
+  </form>
+</div>
+</body>
+</html>

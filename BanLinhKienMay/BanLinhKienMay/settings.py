@@ -28,7 +28,7 @@ SECRET_KEY = 'django-insecure-3hb5m4==aztp!at@aa+nfcdq^1*y1b^j$t*xf6kqw-bhel=518
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ["127.0.0.1", "localhost", "django"]
 
 AUTH_USER_MODEL = "LinhKienMay.User"
 
@@ -133,5 +133,5 @@ MAILERS = {
     },
 }
 
-CHATBOT_API_URL = "http://127.0.0.1:8001"
+CHATBOT_API_URL = os.environ.get("CHATBOT_API_URL", "http://127.0.0.1:8001")
 CHATBOT_TIMEOUT = 130

@@ -18,7 +18,7 @@ from prompting import (
 )
 from compatibility import check_compatibility
 from rag.retriever import retrieve
-from rag.indexer import reindex as _reindex
+from rag.indexer import reindex as _reindex, upsert_product, delete_product
 from rag.store import get_collection
 
 logging.basicConfig(
@@ -79,6 +79,21 @@ class ReindexResponse(BaseModel):
     indexed: int
     products: int
     message: str
+
+
+class ProductUpsert(BaseModel):
+    """1 sản phẩm Django gửi sang — đúng shape export_linhkien() trả về."""
+    id: int
+    loai: str
+    ten: str
+    hang: str = ""
+    gia_hien_tai: float = 0
+    tom_tat: str = ""
+    anh_dai_dien: str = ""
+
+
+class ProductDelete(BaseModel):
+    product_id: str
 
 
 @app.get("/health")
@@ -218,3 +233,24 @@ async def chat(req: ChatRequest):
     logger.info("Session=%s | reply saved | %d chars", session_id, len(reply))
 
     return ChatResponse(reply=reply, model=config.OLLAMA_MODEL, session_id=session_id, products=response_products)
+
+@app.post("/products/upsert")
+async def products_upsert(p: ProductUpsert):
+    try:
+        n = await upsert_product(p.model_dump())
+    except Exception as e:
+        logger.exception("Upsert sản phẩm %s thất bại", p.id)
+        raise HTTPException(status_code=500, detail=str(e))
+    return {"ok": True, "product_id": p.id, "chunks": n,
+            "message": f"Đã đồng bộ sản phẩm {p.id} ({n} chunk) vào Chroma."}
+
+
+@app.post("/products/delete")
+async def products_delete(req: ProductDelete):
+    try:
+        n = await delete_product(req.product_id)
+    except Exception as e:
+        logger.exception("Delete sản phẩm %s thất bại", req.product_id)
+        raise HTTPException(status_code=500, detail=str(e))
+    return {"ok": True, "product_id": req.product_id, "deleted": n,
+            "message": f"Đã xóa sản phẩm {req.product_id} ({n} chunk) khỏi Chroma."}

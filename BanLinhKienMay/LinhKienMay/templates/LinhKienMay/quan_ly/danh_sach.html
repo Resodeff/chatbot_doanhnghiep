@@ -1,0 +1,95 @@
+{% load static %}
+{% load linhkien_extras %}
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quản lý sản phẩm — Linh Kiện PC</title>
+<link rel="stylesheet" href="{% static 'LinhKienMay/css/store.css' %}">
+<style>
+  .admin-wrap { max-width: 1100px; margin: 0 auto; padding: 20px; }
+  .admin-head { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .admin-head h1 { font-size: 22px; margin: 0; }
+  .btn { display: inline-block; padding: 8px 14px; border-radius: 10px;
+         background: var(--accent); color: #fff; text-decoration: none; border: 0; cursor: pointer; }
+  .btn.ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+  .msg { padding: 10px 14px; border-radius: 10px; margin: 12px 0; background: var(--accent-soft); }
+  .msg.warning { background: #fef3c7; color: #92400e; }
+  .msg.error { background: #fee2e2; color: #991b1b; }
+  table.admin { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 12px; overflow: hidden; }
+  table.admin th, table.admin td { padding: 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
+  table.admin th { background: var(--surface-2); }
+  .price { color: var(--price); font-weight: 700; white-space: nowrap; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .filter { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0; }
+  .filter input, .filter select { padding: 8px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+  .pager { margin-top: 14px; display: flex; gap: 14px; align-items: center; }
+</style>
+</head>
+<body>
+<div class="admin-wrap">
+  <div class="admin-head">
+    <h1>Quản lý sản phẩm</h1>
+    <span class="muted">Đăng nhập: {{ user.username }}</span>
+    <a class="btn ghost" href="{% url 'home' %}">← Về cửa hàng</a>
+    <a class="btn" href="{% url 'quan_ly_them' %}">+ Thêm sản phẩm</a>
+    <form method="post" action="{% url 'quan_ly_reindex' %}" style="display:inline"
+          onsubmit="return confirm('Nạp lại toàn bộ sản phẩm vào vector DB? Mất vài phút, đừng bấm trong lúc đang sửa sản phẩm khác.');">
+      {% csrf_token %}
+      <button class="btn ghost" type="submit">Đồng bộ lại toàn bộ</button>
+    </form>
+  </div>
+
+  {% if messages %}
+    {% for m in messages %}<div class="msg {{ m.tags }}">{{ m }}</div>{% endfor %}
+  {% endif %}
+
+  <p class="muted">
+    {% if chroma_docs is not None %}
+      Vector DB (Chroma) hiện có <b>{{ chroma_docs }}</b> chunk.
+    {% else %}
+      Không kết nối được FastAPI — số liệu Chroma chưa lấy được, danh sách dưới vẫn là dữ liệu web (Django).
+    {% endif %}
+    Thêm/sửa/xóa ở đây sẽ tự đồng bộ 1 sản phẩm đó vào vector DB, không cần bấm thêm nút nào.
+  </p>
+
+  <form class="filter" method="get">
+    <select name="loai">
+      <option value="">Tất cả loại</option>
+      {% for code, label in loai_list %}
+        <option value="{{ code }}" {% if loai == code %}selected{% endif %}>{{ label }}</option>
+      {% endfor %}
+    </select>
+    <input type="text" name="q" value="{{ q }}" placeholder="Tìm tên hoặc hãng...">
+    <button class="btn" type="submit">Lọc</button>
+    <span class="muted">{{ page.paginator.count }} sản phẩm</span>
+  </form>
+
+  <table class="admin">
+    <tr><th>Tên</th><th>Loại</th><th>Hãng</th><th>Giá</th><th>Thông số</th><th></th></tr>
+    {% for p in page %}
+    <tr>
+      <td>{{ p.ten }}</td>
+      <td>{{ p.get_loai_display }}</td>
+      <td>{{ p.hang }}</td>
+      <td class="price">{{ p.gia_hien_tai|vnd }}đ</td>
+      <td class="muted">{{ p.tom_tat }}</td>
+      <td style="white-space:nowrap">
+        <a href="{% url 'quan_ly_sua' p.pk %}">Sửa</a> |
+        <a href="{% url 'quan_ly_xoa' p.pk %}" style="color:var(--danger)">Xóa</a>
+      </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="6">Không có sản phẩm phù hợp.</td></tr>
+    {% endfor %}
+  </table>
+
+  <div class="pager">
+    {% if page.has_previous %}<a href="?{{ qs_str }}&page={{ page.previous_page_number }}">← Trước</a>{% endif %}
+    <span>Trang {{ page.number }} / {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a href="?{{ qs_str }}&page={{ page.next_page_number }}">Sau →</a>{% endif %}
+  </div>
+</div>
+</body>
+</html>

@@ -1,5 +1,5 @@
 1 - Cách vào venv [tại thư mục webs] (tạo thư mục mới nuế chưa có rồi đưa 2 forder dự án vào):
-	venv\Scripts\activate.bat
+	.venv\Scripts\activate
 
 2 - Cách dùng file setup.ps1
 	.Công dụng:
@@ -105,3 +105,13 @@
 	.Phân chia tệp dữ liệu:
 		-	train: 631 dòng
 		-	val: 271
+8. Sau khi docker compose up -d, gửi 1 câu chat bất kỳ trước — mở web chat "xin chao" hoặc chạy lệnh này:
+
+powershell
+Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8001/chat -ContentType "application/json" -Body '{"message":"xin chao","session_id":"test1"}'
+Lần đầu này sẽ lâu (1-3 phút) vì nó đang load model 2.5GB vào RAM, cứ để nó chạy, đừng tắt giữa chừng.
+
+9. Kiểm tra model đã load chưa:
+
+powershell
+docker exec chatbot-ollama ollama ps

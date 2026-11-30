@@ -34,6 +34,9 @@
     <div class="auth-area">
       {% if user.is_authenticated %}
         <span class="auth-name">Xin chào, {{ user.username }}</span>
+        {% if user.is_staff or user.role == "admin" %}
+        <a class="auth-btn solid" href="{% url 'quan_ly' %}">Quản lý sản phẩm</a>
+      {% endif %}
         <form method="post" action="{% url 'dang_xuat' %}">{% csrf_token %}<button class="auth-btn" type="submit">Đăng xuất</button></form>
       {% else %}
         <a class="auth-btn" href="{% url 'dang_nhap' %}">Đăng nhập</a>

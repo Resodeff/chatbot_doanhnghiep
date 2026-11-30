@@ -19,6 +19,7 @@ import httpx
 import logging
 import config
 from rag.embedder import embed_batch, EmbedError
+from rag.store import get_collection, reset_collection
 from rag.store import reset_collection
 
 logger = logging.getLogger(__name__)
@@ -197,3 +198,58 @@ async def reindex() -> tuple[int, int]:
 
     logger.info("Reindex hoàn tất: %d chunks từ %d sản phẩm.", total, len(products))
     return total, len(products)
+
+
+async def upsert_product(p: dict) -> int:
+    """Đồng bộ 1 sản phẩm vào Chroma. Trả số chunk đã thêm."""
+    pid = str(p["id"])
+    collection = get_collection()
+
+    # 1. Xóa chunk cũ của đúng sản phẩm này (nếu có) — sửa giá/tên thì
+    #    chatbot không còn thấy bản cũ nữa.
+    old = collection.get(where={"product_id": pid})
+    if old.get("ids"):
+        collection.delete(ids=list(old["ids"]))
+        logger.info("Upsert %s: đã xóa %d chunk cũ.", pid, len(old["ids"]))
+
+    # 2. Tạo chunk mới đúng như reindex() làm.
+    full_text = _make_full_text(p)
+    chunks = _split_text(full_text)
+    meta_base = {
+        "product_id": pid,
+        "loai": (p.get("loai") or "").upper(),
+        "ten": p.get("ten", ""),
+        "hang": p.get("hang", ""),
+        "gia": float(p.get("gia_hien_tai") or p.get("gia") or 0),
+        "thong_so": p.get("thong_so") or p.get("tom_tat") or "",
+        "anh_dai_dien": p.get("anh_dai_dien") or "",
+    }
+    ids = [f"{pid}_{i}" for i in range(len(chunks))]
+    metas = [{**meta_base, "chunk_idx": i} for i in range(len(chunks))]
+
+    # 3. Embed + thêm (thường chỉ 1 chunk).
+    total = 0
+    for i in range(0, len(ids), BATCH_SIZE):
+        vectors = await embed_batch(chunks[i:i + BATCH_SIZE])
+        collection.add(
+            ids=ids[i:i + BATCH_SIZE],
+            embeddings=vectors,
+            documents=chunks[i:i + BATCH_SIZE],
+            metadatas=metas[i:i + BATCH_SIZE],
+        )
+        total += len(ids[i:i + BATCH_SIZE])
+
+    logger.info("Upsert %s: đã thêm %d chunk (%s).", pid, total, p.get("ten", ""))
+    return total
+
+
+async def delete_product(product_id: str) -> int:
+    """Xóa mọi chunk của 1 sản phẩm khỏi Chroma. Trả số chunk đã xóa."""
+    pid = str(product_id)
+    collection = get_collection()
+    old = collection.get(where={"product_id": pid})
+    n = len(old.get("ids") or [])
+    if n:
+        collection.delete(ids=list(old["ids"]))
+    logger.info("Delete %s: đã xóa %d chunk.", pid, n)
+    return n

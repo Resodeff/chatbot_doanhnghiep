@@ -1,0 +1,75 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="vi" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ title }} — Quản lý sản phẩm</title>
+<link rel="stylesheet" href="{% static 'LinhKienMay/css/store.css' %}">
+<style>
+  .admin-wrap { max-width: 720px; margin: 0 auto; padding: 20px; }
+  form.admin p { margin: 12px 0; }
+  form.admin label { display: block; font-weight: 600; margin-bottom: 4px; }
+  form.admin input, form.admin select { width: 100%; padding: 9px; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--surface); color: var(--text); }
+  form.admin input[type="checkbox"] { width: auto; }
+  .helptext { color: var(--muted); font-size: 13px; }
+  .errorlist { color: var(--danger); margin: 4px 0; padding: 0; list-style: none; }
+  fieldset { border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin: 16px 0; }
+  legend { font-weight: 700; padding: 0 6px; }
+  .btn { display: inline-block; padding: 9px 16px; border-radius: 10px; background: var(--accent);
+         color: #fff; border: 0; cursor: pointer; text-decoration: none; }
+  .btn.ghost { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+  .loai-pick a { display: inline-block; padding: 6px 10px; margin: 2px; border-radius: 999px;
+    border: 1px solid var(--border); text-decoration: none; color: var(--text); }
+  .loai-pick a.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+</style>
+</head>
+<body>
+<div class="admin-wrap">
+  <h1>{{ title }}</h1>
+  <p><a href="{% url 'quan_ly' %}">← Về danh sách</a></p>
+
+  {% if is_new %}
+  <p><b>1. Chọn loại trước</b> — mỗi loại có thông số riêng (CPU có socket, RAM có DDR...):</p>
+  <p class="loai-pick">
+    {% for code, label in loai_list %}
+      <a href="?loai={{ code }}" class="{% if loai == code %}on{% endif %}">{{ label }}</a>
+    {% endfor %}
+  </p>
+  {% endif %}
+
+  <form class="admin" method="post">
+    {% csrf_token %}
+    <fieldset>
+      <legend>Thông tin chung</legend>
+      {{ lk_form.as_p }}
+    </fieldset>
+    <fieldset>
+      <legend>Thông số ({{ lk_form.loai.value|default:loai }})</legend>
+      {{ spec_form.as_p }}
+    </fieldset>
+    <button class="btn" type="submit">Lưu sản phẩm</button>
+    <a class="btn ghost" href="{% url 'quan_ly' %}">Hủy</a>
+    {% if not is_new %}
+      <p class="helptext">Lưu xong hệ thống tự đồng bộ sản phẩm này vào vector DB cho chatbot.
+      Loại đã khóa — muốn đổi loại thì xóa rồi tạo mới.</p>
+    {% else %}
+      <p class="helptext">Lưu xong hệ thống tự đồng bộ sản phẩm này vào vector DB cho chatbot.</p>
+    {% endif %}
+  </form>
+</div>
+<script>
+// Trang THÊM: đổi loại ở ô chọn thì tải lại trang với ?loai=... để hiện
+// đúng form thông số của loại đó (chưa lưu gì nên tải lại không mất dữ liệu).
+(function () {
+  var sel = document.getElementById("id_loai");
+  if (sel && !sel.disabled) {
+    sel.addEventListener("change", function () {
+      window.location.search = "?loai=" + encodeURIComponent(sel.value);
+    });
+  }
+})();
+</script>
+</body>
+</html>

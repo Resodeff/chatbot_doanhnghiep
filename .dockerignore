@@ -1,0 +1,16 @@
+.git
+__pycache__
+*.pyc
+.venv
+venv
+.env
+*.log
+*.zip
+*.rar
+data/
+BanLinhKienMay/db.sqlite3
+BanLinhKienMay/.env
+chatbot_api/.env
+chatbot_api/chroma_db/
+chatbot_api/data/
+chatbot_api/__pycache__/

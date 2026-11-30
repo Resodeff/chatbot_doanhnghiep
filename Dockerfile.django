@@ -1,0 +1,20 @@
+# Django (BanLinhKienMay) — chay kieu dev bang runserver, du de demo / thay chay thu
+FROM python:3.13-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+WORKDIR /app
+
+# Cai thu vien Django (file requirements.txt o thu muc goc cua repo)
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+
+# Copy code Django vao image (tru cac thu da loai trong .dockerignore:
+# .venv, .env, db.sqlite3, __pycache__...)
+COPY BanLinhKienMay/ ./
+
+EXPOSE 8000
+
+# Migrate (neu DB da migrate roi thi lenh nay khong doi gi) roi chay server
+CMD ["sh", "-c", "python manage.py migrate --noinput && python manage.py runserver 0.0.0.0:8000"]

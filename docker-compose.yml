@@ -1,0 +1,65 @@
+services:
+  django:
+    build:
+      context: .
+      dockerfile: Dockerfile.django
+    container_name: chatbot-django
+    ports:
+      - "8000:8000"
+    env_file:
+      - ./BanLinhKienMay/.env
+    environment:
+      # Ghi de URL trong .env (127.0.0.1) thanh ten service trong mang Docker
+      - CHATBOT_API_URL=http://fastapi:8001
+    volumes:
+      # DB that cua anh (giu nguyen san pham de export dung duoc)
+      # Neu db.sqlite3 nam cho khac, sua duong dan ben trai cho dung
+      - ./BanLinhKienMay/db.sqlite3:/app/db.sqlite3
+    restart: unless-stopped
+
+  fastapi:
+    build:
+      context: .
+      dockerfile: Dockerfile.fastapi
+    container_name: chatbot-fastapi
+    ports:
+      - "8001:8001"
+    env_file:
+      - ./chatbot_api/.env
+    environment:
+      # Ghi de URL trong .env thanh ten service trong mang Docker
+      - DJANGO_EXPORT_URL=http://django:8000/api/linhkien/export/
+      - OLLAMA_URL=http://ollama:11434
+      - OLLAMA_MODEL=qwen3-sale:latest
+      - EMBED_MODEL=nomic-embed-text:latest
+    volumes:
+      # Giu nguyen Chroma (3.211 san pham) va lich su chat, khoi reindex lai
+      - ./chatbot_api/chroma_db:/app/chroma_db
+      - ./chatbot_api/data:/app/data
+    depends_on:
+      - django
+      - ollama
+    restart: unless-stopped
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: chatbot-ollama
+    ports:
+      - "11434:11434"
+    volumes:
+      # Model tai ve / chuyen vao se luu o day, khong mat khi tat container
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+    # GPU (tuy chon): mac dinh Ollama trong Docker chay CPU.
+    # Muon dung GPU RTX 2050 thi can NVIDIA Container Toolkit trong WSL2,
+    # roi bo comment khoi deploy ben duoi.
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: 1
+    #           capabilities: [gpu]
+
+volumes:
+  ollama_data:
